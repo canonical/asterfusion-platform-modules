@@ -1,0 +1,7 @@
+asterfusion-cx204y-modules (1.0) resolute; urgency=medium
+
+  * Initial release: mvcpss (Marvell-switching/mrvl-prestera 5607a8b) and the
+    x204y-48gt CPLD driver (asterfusion/asternos_patches, ported to Linux 7.0),
+    built for 7.0.0-1002-sonic.
+
+ -- Sheldon Qi <sheldon.qi@canonical.com>  Tue, 08 Dec 2026 04:02:01 +0000

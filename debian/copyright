@@ -1,0 +1,26 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: asterfusion-cx204y-modules
+
+Files: mvcpss/*
+Copyright: Marvell International Ltd. and its affiliates
+License: GPL-2
+Comment: From https://github.com/Marvell-switching/mrvl-prestera, drivers/generic at
+ commit 5607a8b7cd65cd4892a4fdcf7101ca13c214e48a. Marvell offers the files under
+ alternative licenses; this package distributes them under the GPL-2 option.
+
+Files: x204y-48gt/*
+Copyright: Asterfusion Inc.
+License: GPL-2
+Comment: From https://github.com/asterfusion/asternos_patches, ported to Linux 7.0.
+
+Files: debian/*
+Copyright: 2026 Canonical Ltd.
+License: GPL-2
+
+License: GPL-2
+ This program is free software; you can redistribute it and/or modify it under
+ the terms of the GNU General Public License version 2 as published by the Free
+ Software Foundation.
+ .
+ On Debian systems, the full text of the GNU General Public License version 2
+ can be found in the file /usr/share/common-licenses/GPL-2.
