@@ -1,3 +1,10 @@
+asterfusion-cx204y-modules (1.0.1) resolute; urgency=medium
+
+  * Run depmod for 7.0.0-1002-sonic in postinst and postrm. dh_installmodules
+    only looks at lib/modules, so it skips modules installed in usr/lib/modules.
+
+ -- Sheldon Qi <sheldon.qi@canonical.com>  Tue, 08 Dec 2026 04:11:39 +0000
+
 asterfusion-cx204y-modules (1.0) resolute; urgency=medium
 
   * Initial release: mvcpss (Marvell-switching/mrvl-prestera 5607a8b) and the

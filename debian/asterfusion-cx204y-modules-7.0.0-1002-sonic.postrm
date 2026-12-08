@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+
+if [ -e /boot/System.map-7.0.0-1002-sonic ]; then
+	depmod -a -F /boot/System.map-7.0.0-1002-sonic 7.0.0-1002-sonic || true
+fi
+
+#DEBHELPER#

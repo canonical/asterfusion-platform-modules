@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+	if [ -e /boot/System.map-7.0.0-1002-sonic ]; then
+		depmod -a -F /boot/System.map-7.0.0-1002-sonic 7.0.0-1002-sonic || true
+	fi
+fi
+
+#DEBHELPER#
