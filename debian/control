@@ -9,7 +9,9 @@ Standards-Version: 4.7.2
 Package: asterfusion-cx204y-modules-7.0.0-1002-sonic
 Architecture: arm64
 Depends: ${misc:Depends}, linux-image-7.0.0-1002-sonic
-Description: Asterfusion CX204Y-48GT kernel modules for 7.0.0-1002-sonic
- Out-of-tree kernel modules for the Asterfusion CX204Y-48GT (Marvell AC5X):
+Description: Asterfusion CX204Y kernel modules for 7.0.0-1002-sonic
+ Out-of-tree kernel modules for the Asterfusion CX204Y-48GT and CX204Y-24GT
+ (Marvell AC5X):
   - mvcpss: Marvell CPSS kernel module (mrvl-prestera)
-  - x204y-48gt: CPLD I2C hwmon driver
+  - x204y-48gt: CX204Y-48GT CPLD I2C hwmon driver
+  - x204y-24gt: CX204Y-24GT CPLD I2C hwmon driver

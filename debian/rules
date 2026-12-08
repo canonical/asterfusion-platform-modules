@@ -17,14 +17,16 @@ endif
 override_dh_auto_build:
 	$(MAKE) $(MAKE_FLAGS) -C $(KSRC) M=$(CPSS_DIR) $(CPSS_FLAGS) modules
 	$(MAKE) $(MAKE_FLAGS) -C $(KSRC) M=$(CURDIR)/x204y-48gt modules
+	$(MAKE) $(MAKE_FLAGS) -C $(KSRC) M=$(CURDIR)/x204y-24gt modules
 
 override_dh_auto_install:
 	install -D -m 0644 $(CPSS_DIR)/mvcpss.ko $(MODDIR)/mvcpss.ko
 	install -D -m 0644 x204y-48gt/x204y-48gt.ko $(MODDIR)/x204y-48gt.ko
+	install -D -m 0644 x204y-24gt/x204y-24gt.ko $(MODDIR)/x204y-24gt.ko
 
 override_dh_auto_test:
 
 override_dh_auto_clean:
-	find mvcpss x204y-48gt \( -name '*.o' -o -name '*.ko' -o -name '*.mod' -o -name '*.mod.c' \
+	find mvcpss x204y-48gt x204y-24gt \( -name '*.o' -o -name '*.ko' -o -name '*.mod' -o -name '*.mod.c' \
 		-o -name '.*.cmd' -o -name 'Module.symvers' -o -name 'modules.order' -o -name '.*.d' \) -delete
 	dh_auto_clean

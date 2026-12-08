@@ -8,7 +8,7 @@ Comment: From https://github.com/Marvell-switching/mrvl-prestera, drivers/generi
  commit 5607a8b7cd65cd4892a4fdcf7101ca13c214e48a. Marvell offers the files under
  alternative licenses; this package distributes them under the GPL-2 option.
 
-Files: x204y-48gt/*
+Files: x204y-48gt/* x204y-24gt/*
 Copyright: Asterfusion Inc.
 License: GPL-2
 Comment: From https://github.com/asterfusion/asternos_patches, ported to Linux 7.0.
