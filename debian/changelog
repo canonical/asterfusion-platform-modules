@@ -1,3 +1,12 @@
+asterfusion-cx204y-modules (1.0.3) resolute; urgency=medium
+
+  * Align x204y-48gt and x204y-24gt CPLD sysfs ABI with the newer AsterNOS
+    (V5.2R018P02 / V6.1R006P002) drivers: output raw hex from cpld_version and
+    board_version, and add fan_num (0x24), device_type (0x22), and
+    poe_percent (0x23).
+
+ -- Sheldon Qi <sheldon.qi@canonical.com>  Mon, 14 Dec 2026 10:41:00 +0000
+
 asterfusion-cx204y-modules (1.0.2) resolute; urgency=medium
 
   * Add the x204y-24gt CPLD driver for the CX204Y-24GT, from

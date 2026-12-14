@@ -19,15 +19,7 @@ static ssize_t cpld_byte_get(struct device *dev, struct device_attribute *da, ch
         status = i2c_smbus_read_byte_data(x204y_48gt_i2c_client, attr->index);
     }
 
-    if (CPLD_VER == attr->index)
-    {
-        sprintf(buf, "%sCPLD version", buf);
-    }
-    else if (BOARD_VER == attr->index)
-    {
-       sprintf(buf, "%sBoard version", buf);
-    }
-    return sprintf(buf, "%s is %02x\n", buf, status);
+    return sprintf(buf, "%02x", status);
 }
 
 static ssize_t sfp_status_get(struct device *dev, struct device_attribute *da, char *buf)
@@ -496,6 +488,68 @@ static ssize_t hw_reset_set(struct device *dev, struct device_attribute *da, con
         status = i2c_smbus_write_byte_data(x204y_48gt_i2c_client, attr->index, val & 0x1);
     }
     return count;
+}
+
+static ssize_t device_type_get(struct device *dev, struct device_attribute *da, char *buf)
+{
+    u8 status;
+    struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
+
+    if (DEVICE_TYPE == attr->index)
+    {
+        status = i2c_smbus_read_byte_data(x204y_48gt_i2c_client, attr->index);
+        return sprintf(buf, "%d\n", status & 0x3);
+    }
+    return sprintf(buf, "\n");
+}
+
+static ssize_t device_type_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
+{
+    struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
+    u16 val = simple_strtol(buf, NULL, 10);
+
+    if (DEVICE_TYPE == attr->index)
+    {
+        i2c_smbus_write_byte_data(x204y_48gt_i2c_client, attr->index, val & 0x3);
+    }
+    return count;
+}
+
+static ssize_t poe_percent_get(struct device *dev, struct device_attribute *da, char *buf)
+{
+    u8 status;
+    struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
+
+    if (POE_PERCENT == attr->index)
+    {
+        status = i2c_smbus_read_byte_data(x204y_48gt_i2c_client, attr->index);
+        return sprintf(buf, "%d\n", status);
+    }
+    return sprintf(buf, "\n");
+}
+
+static ssize_t poe_percent_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
+{
+    struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
+    u16 val = simple_strtol(buf, NULL, 10);
+
+    if (POE_PERCENT == attr->index)
+    {
+        i2c_smbus_write_byte_data(x204y_48gt_i2c_client, attr->index, val % 100);
+    }
+    return count;
+}
+
+static ssize_t fan_num_get(struct device *dev, struct device_attribute *da, char *buf)
+{
+    u32 status = 0;
+    struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
+
+    if (FAN_NUM == attr->index)
+    {
+        status = i2c_smbus_read_byte_data(x204y_48gt_i2c_client, attr->index);
+    }
+    return sprintf(buf, "%d", status);
 }
 
 /* end of function */
