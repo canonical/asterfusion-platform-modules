@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    configure)
+        if [ -d /run/systemd/system ] && [ -f /usr/lib/systemd/system/watchdog-control.service ]; then
+            systemctl mask watchdog-control.service
+        fi
+        ;;
+esac
+
+#DEBHELPER#

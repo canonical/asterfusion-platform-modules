@@ -1,19 +1,63 @@
-Source: asterfusion-cx204y-modules
+Source: platform-modules-asterfusion-ac5x
 Section: kernel
 Priority: optional
 Maintainer: Sheldon Qi <sheldon.qi@canonical.com>
-Build-Depends: debhelper-compat (= 13), linux-headers-7.0.0-1002-sonic
+Build-Depends: debhelper-compat (= 13),
+               linux-headers-7.0.0-1002-sonic,
+               python3,
+               python3-build,
+               python3-setuptools,
+               python3-wheel,
+               device-tree-compiler,
+               cpp
 Rules-Requires-Root: no
 Standards-Version: 4.7.2
-Vcs-Git: https://github.com/canonical/asterfusion-platform-modules.git
-Vcs-Browser: https://github.com/canonical/asterfusion-platform-modules
+Vcs-Git: https://github.com/canonical/platform-modules-asterfusion-ac5x.git
+Vcs-Browser: https://github.com/canonical/platform-modules-asterfusion-ac5x
 
-Package: asterfusion-cx204y-modules-7.0.0-1002-sonic
+Package: asterfusion-ac5x-modules-7.0.0-1002-sonic
 Architecture: arm64
-Depends: ${misc:Depends}, linux-image-7.0.0-1002-sonic
-Description: Asterfusion CX204Y kernel modules for 7.0.0-1002-sonic
- Out-of-tree kernel modules for the Asterfusion CX204Y-48GT and CX204Y-24GT
- (Marvell AC5X):
+Depends: ${misc:Depends}, kmod, linux-image-7.0.0-1002-sonic
+Conflicts: asterfusion-cx204y-modules-7.0.0-1002-sonic
+Replaces: asterfusion-cx204y-modules-7.0.0-1002-sonic
+Description: Asterfusion AC5X kernel modules for 7.0.0-1002-sonic
+ Out-of-tree kernel modules for Asterfusion AC5X switches (CX204Y-48GT and
+ CX204Y-24GT):
   - mvcpss: Marvell CPSS kernel module (mrvl-prestera)
-  - x204y-48gt: CX204Y-48GT CPLD I2C hwmon driver
-  - x204y-24gt: CX204Y-24GT CPLD I2C hwmon driver
+  - x204y-cpld: unified CX204Y-48GT/24GT CPLD I2C hwmon driver
+
+Package: asterfusion-ac5x-dtb
+Architecture: arm64
+Depends: ${misc:Depends}
+Conflicts: sonic-platform-asterfusion-dtb
+Replaces: sonic-platform-asterfusion-dtb
+Description: Device trees for Asterfusion AC5X switches
+ Installed in /boot for GRUB to load before the kernel boots.
+
+Package: platform-modules-asterfusion-cx204y-48gt
+Architecture: arm64
+Depends: ${misc:Depends},
+         kmod,
+         asterfusion-ac5x-modules-7.0.0-1002-sonic (= ${binary:Version}),
+         asterfusion-ac5x-dtb (= ${binary:Version})
+Conflicts: platform-modules-asterfusion-cx204y-24gt,
+           sonic-platform-asterfusion-x204y-48gt,
+           sonic-platform-asterfusion-x204y-24gt
+Replaces: sonic-platform-asterfusion-x204y-48gt
+Description: Platform support for the Asterfusion CX204Y-48GT
+ Hardware initialization service (cx204y-init) and sonic_platform API wheel
+ for the Asterfusion CX204Y-48GT-M-S switch.
+
+Package: platform-modules-asterfusion-cx204y-24gt
+Architecture: arm64
+Depends: ${misc:Depends},
+         kmod,
+         asterfusion-ac5x-modules-7.0.0-1002-sonic (= ${binary:Version}),
+         asterfusion-ac5x-dtb (= ${binary:Version})
+Conflicts: platform-modules-asterfusion-cx204y-48gt,
+           sonic-platform-asterfusion-x204y-24gt,
+           sonic-platform-asterfusion-x204y-48gt
+Replaces: sonic-platform-asterfusion-x204y-24gt
+Description: Platform support for the Asterfusion CX204Y-24GT
+ Hardware initialization service (cx204y-init) and sonic_platform API wheel
+ for the Asterfusion CX204Y-24GT-M-S switch.

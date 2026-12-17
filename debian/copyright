@@ -1,5 +1,9 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: asterfusion-cx204y-modules
+Upstream-Name: platform-modules-asterfusion-ac5x
+
+Files: *
+Copyright: 2026 Canonical Ltd.
+License: GPL-2
 
 Files: mvcpss/*
 Copyright: Marvell International Ltd. and its affiliates
@@ -8,10 +12,20 @@ Comment: From https://github.com/Marvell-switching/mrvl-prestera, drivers/generi
  commit 5607a8b7cd65cd4892a4fdcf7101ca13c214e48a. Marvell offers the files under
  alternative licenses; this package distributes them under the GPL-2 option.
 
-Files: x204y-48gt/* x204y-24gt/*
+Files: x204y-cpld/* cx204y/* cx204y-init
 Copyright: Asterfusion Inc.
+           2026 Canonical Ltd.
 License: GPL-2
-Comment: From https://github.com/asterfusion/asternos_patches, ported to Linux 7.0.
+Comment: Derived from https://github.com/asterfusion/asternos_patches and
+ adapted for Linux 7.0, Ubuntu NOS, and Ubuntu-SONiC.
+
+Files: dts/*
+Copyright: 2021 Marvell
+           2022 Allied Telesis Labs
+           2026 Canonical Ltd.
+License: GPL-2
+Comment: Vendored AC5/AC5X device tree includes from Linux 7.0 plus the
+ Asterfusion CX204Y board DTS. Distributed under the GPL-2 option.
 
 Files: debian/*
 Copyright: 2026 Canonical Ltd.

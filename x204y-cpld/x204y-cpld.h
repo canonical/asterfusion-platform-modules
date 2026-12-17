@@ -68,7 +68,7 @@ void free_adapters(struct i2c_adap *adapters);
 /* end of compiler conditional */
 
 /* i2c_client Declaration */
-static struct i2c_client *x204y_24gt_i2c_client; //0x40 for cpld
+static struct i2c_client *x204y_cpld_i2c_client; //0x40 for cpld
 
 
 /* end of i2c_client Declaration */
@@ -225,7 +225,7 @@ static SENSOR_DEVICE_ATTR(fan_num           , S_IRUGO           , fan_num_get   
 
 /* sysfs attributes for hwmon */
 /* i2c-0 */
-static struct attribute *X204Y_24GT_SYS_attributes[] =
+static struct attribute *X204Y_SYS_attributes[] =
 {
     &sensor_dev_attr_cpld_version.dev_attr.attr,
     &sensor_dev_attr_board_version.dev_attr.attr,
@@ -238,7 +238,7 @@ static struct attribute *X204Y_24GT_SYS_attributes[] =
     NULL
 };
 
-static struct attribute *X204Y_24GT_SFP_attributes[] =
+static struct attribute *X204Y_SFP_attributes[] =
 {
     &sensor_dev_attr_SFP_tx_fault.dev_attr.attr,
     &sensor_dev_attr_SFP_present.dev_attr.attr,
@@ -251,7 +251,7 @@ static struct attribute *X204Y_24GT_SFP_attributes[] =
     NULL
 };
 
-static struct attribute *X204Y_24GT_Reset_attributes[] =
+static struct attribute *X204Y_Reset_attributes[] =
 {
     &sensor_dev_attr_pca9548_rst_ctl.dev_attr.attr,
     &sensor_dev_attr_phy6_rst_ctl.dev_attr.attr,
@@ -264,7 +264,7 @@ static struct attribute *X204Y_24GT_Reset_attributes[] =
     NULL
 };
 
-static struct attribute *X204Y_24GT_FAN_attributes[] = {
+static struct attribute *X204Y_FAN_attributes[] = {
     &sensor_dev_attr_fan1_outlet_rpm.dev_attr.attr,
     &sensor_dev_attr_fan2_outlet_rpm.dev_attr.attr,
     &sensor_dev_attr_fan3_outlet_rpm.dev_attr.attr,
@@ -277,13 +277,13 @@ static struct attribute *X204Y_24GT_FAN_attributes[] = {
     NULL
 };
 
-static struct attribute *X204Y_24GT_Sensor_attributes[] =
+static struct attribute *X204Y_Sensor_attributes[] =
 {
     &sensor_dev_attr_ac5x_lm75.dev_attr.attr,
     NULL
 };
 
-static struct attribute *X204Y_24GT_Led_attributes[] =
+static struct attribute *X204Y_Led_attributes[] =
 {
     &sensor_dev_attr_led_sys.dev_attr.attr,
     &sensor_dev_attr_led_loc.dev_attr.attr,
@@ -293,41 +293,52 @@ static struct attribute *X204Y_24GT_Led_attributes[] =
 /* end of sysfs attributes for hwmon */
 
 /* struct attribute_group */
-static const struct attribute_group X204Y_24GT_SYS_group =
+static const struct attribute_group X204Y_SYS_group =
 {
-    .name  = "X204Y_24GT_SYS",
-    .attrs = X204Y_24GT_SYS_attributes,
+    .name  = "X204Y_SYS",
+    .attrs = X204Y_SYS_attributes,
 };
 
-static const struct attribute_group X204Y_24GT_Reset_group =
+static const struct attribute_group X204Y_Reset_group =
 {
-    .name  = "X204Y_24GT_Reset",
-    .attrs = X204Y_24GT_Reset_attributes,
+    .name  = "X204Y_Reset",
+    .attrs = X204Y_Reset_attributes,
 };
 
-static const struct attribute_group X204Y_24GT_Sensor_group =
+static const struct attribute_group X204Y_Sensor_group =
 {
-    .name  = "X204Y_24GT_Sensor",
-    .attrs = X204Y_24GT_Sensor_attributes,
+    .name  = "X204Y_Sensor",
+    .attrs = X204Y_Sensor_attributes,
 };
 
-static const struct attribute_group X204Y_24GT_Led_group =
+static const struct attribute_group X204Y_Led_group =
 {
-    .name  = "X204Y_24GT_Led",
-    .attrs = X204Y_24GT_Led_attributes,
+    .name  = "X204Y_Led",
+    .attrs = X204Y_Led_attributes,
 };
 
-static const struct attribute_group X204Y_24GT_SFP_group =
+static const struct attribute_group X204Y_SFP_group =
 {
-    .name  = "X204Y_24GT_SFP",
-    .attrs = X204Y_24GT_SFP_attributes,
+    .name  = "X204Y_SFP",
+    .attrs = X204Y_SFP_attributes,
 };
 
 
-static const struct attribute_group X204Y_24GT_FAN_group =
+static const struct attribute_group X204Y_FAN_group =
 {
-    .name  = "X204Y_24GT_FAN",
-    .attrs = X204Y_24GT_FAN_attributes,
+    .name  = "X204Y_FAN",
+    .attrs = X204Y_FAN_attributes,
+};
+
+static const struct attribute_group *x204y_cpld_groups[] =
+{
+    &X204Y_SYS_group,
+    &X204Y_Reset_group,
+    &X204Y_Sensor_group,
+    &X204Y_Led_group,
+    &X204Y_SFP_group,
+    &X204Y_FAN_group,
+    NULL
 };
 
 /* end of struct attribute_group */

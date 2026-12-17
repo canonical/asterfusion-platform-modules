@@ -1,11 +1,19 @@
 #!/usr/bin/make -f
 
-KVER := 7.0.0-1002-sonic
+include /usr/share/dpkg/architecture.mk
+
+KVER ?= 7.0.0-1002-sonic
 KSRC := /usr/src/linux-headers-$(KVER)
-PKG  := asterfusion-cx204y-modules-$(KVER)
-MODDIR := debian/$(PKG)/usr/lib/modules/$(KVER)/extra
+MOD_PKG := asterfusion-ac5x-modules-$(KVER)
+MODDIR := debian/$(MOD_PKG)/usr/lib/modules/$(KVER)/extra
 CPSS_DIR := $(CURDIR)/mvcpss/cpssEnabler/linuxNoKernelModule/drivers
 CPSS_FLAGS := CONFIG_KM_MVPCI=y CONFIG_KM_MVMBUS=y CONFIG_KM_MVINT=y
+BUILD_DIR := $(CURDIR)/build
+DTBS := ac5-98dx35xx-asterfusion-cx204y-48gt
+
+ifneq ($(DEB_BUILD_ARCH),$(DEB_HOST_ARCH))
+    KBUILD_CROSS := ARCH=$(DEB_HOST_ARCH_CPU) CROSS_COMPILE=$(DEB_HOST_GNU_TYPE)-
+endif
 
 ifneq (,$(filter parallel=%,$(DEB_BUILD_OPTIONS)))
     MAKE_FLAGS += -j$(patsubst parallel=%,%,$(filter parallel=%,$(DEB_BUILD_OPTIONS)))
@@ -15,18 +23,32 @@ endif
 	dh $@
 
 override_dh_auto_build:
-	$(MAKE) $(MAKE_FLAGS) -C $(KSRC) M=$(CPSS_DIR) $(CPSS_FLAGS) modules
-	$(MAKE) $(MAKE_FLAGS) -C $(KSRC) M=$(CURDIR)/x204y-48gt modules
-	$(MAKE) $(MAKE_FLAGS) -C $(KSRC) M=$(CURDIR)/x204y-24gt modules
+	$(MAKE) $(MAKE_FLAGS) $(KBUILD_CROSS) -C $(KSRC) M=$(CPSS_DIR) $(CPSS_FLAGS) modules
+	$(MAKE) $(MAKE_FLAGS) $(KBUILD_CROSS) -C $(KSRC) M=$(CURDIR)/x204y-cpld modules
+	set -e; for n in 24 48; do \
+		dir=$(BUILD_DIR)/$$n; \
+		rm -rf $$dir; \
+		mkdir -p $$dir; \
+		cp -r cx204y/setup.py cx204y/sonic_platform $$dir/; \
+		sed "s/@PORTS@/$$n/g" cx204y/board.py.in > $$dir/sonic_platform/board.py; \
+		python3 -m build --no-isolation --wheel --outdir $$dir/wheel $$dir; \
+		sed "s/@PORTS@/$$n/g" cx204y/service/platform-init.service.in > $$dir/x204y_$${n}gt-platform-init.service; \
+	done
+	mkdir -p $(BUILD_DIR)
+	set -e; for dtb in $(DTBS); do \
+		cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp -I dts -I dts/include \
+			-o $(BUILD_DIR)/$$dtb.pp.dts dts/$$dtb.dts; \
+		dtc -I dts -O dtb -o $(BUILD_DIR)/$$dtb.dtb $(BUILD_DIR)/$$dtb.pp.dts; \
+	done
 
 override_dh_auto_install:
 	install -D -m 0644 $(CPSS_DIR)/mvcpss.ko $(MODDIR)/mvcpss.ko
-	install -D -m 0644 x204y-48gt/x204y-48gt.ko $(MODDIR)/x204y-48gt.ko
-	install -D -m 0644 x204y-24gt/x204y-24gt.ko $(MODDIR)/x204y-24gt.ko
+	install -D -m 0644 x204y-cpld/x204y-cpld.ko $(MODDIR)/x204y-cpld.ko
 
 override_dh_auto_test:
 
 override_dh_auto_clean:
-	find mvcpss x204y-48gt x204y-24gt \( -name '*.o' -o -name '*.ko' -o -name '*.mod' -o -name '*.mod.c' \
+	find mvcpss x204y-cpld \( -name '*.o' -o -name '*.ko' -o -name '*.mod' -o -name '*.mod.c' \
 		-o -name '.*.cmd' -o -name 'Module.symvers' -o -name 'modules.order' -o -name '.*.d' \) -delete
+	rm -rf $(BUILD_DIR)
 	dh_auto_clean

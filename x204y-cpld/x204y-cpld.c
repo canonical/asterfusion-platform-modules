@@ -1,9 +1,13 @@
-/* An hwmon driver for Asterfusion x204y-24gt-M CPLD I2C Module */
+/* An hwmon driver for Asterfusion CX204Y CPLD I2C Module */
 #pragma GCC diagnostic ignored "-Wformat-zero-length"
-#include "x204y-24gt.h"
+#include "x204y-cpld.h"
 
 /* Addresses scanned */
 static const unsigned short normal_i2c[] = { 0x30, I2C_CLIENT_END };
+
+static unsigned int ports = 48;
+module_param(ports, uint, 0444);
+MODULE_PARM_DESC(ports, "Number of front-panel copper ports (24 or 48, default 48)");
 
 
 /* i2c-0 function */
@@ -16,7 +20,7 @@ static ssize_t cpld_byte_get(struct device *dev, struct device_attribute *da, ch
 
     if (CPLD_VER == attr->index || BOARD_VER == attr->index)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, attr->index);
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
     }
 
     return sprintf(buf, "%02x", status);
@@ -25,12 +29,12 @@ static ssize_t cpld_byte_get(struct device *dev, struct device_attribute *da, ch
 static ssize_t sfp_status_get(struct device *dev, struct device_attribute *da, char *buf)
 {
     u32 status = -EPERM;
-    u8 port_num = 25;
+    u8 port_num = (ports == 24) ? 25 : 49;
     u8 i;
     u8 mask = 0x1;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
 
-    status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, attr->index);
+    status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
 
     sprintf(buf, "");
     switch(attr->index)
@@ -116,7 +120,7 @@ static ssize_t sfp_tx_get(struct device *dev, struct device_attribute *da, char 
     u8 value = -EPERM;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
 
-    status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, SFP_TX_STAT);
+    status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, SFP_TX_STAT);
     GET_BIT(status, attr->index, value);
 
     sprintf(buf, "");
@@ -144,14 +148,14 @@ static ssize_t sfp_tx_set(struct device *dev, struct device_attribute *da, const
     u32 status = -EPERM;
     u16 val = simple_strtol(buf, NULL, 10);
 
-    status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, SFP_TX_STAT);
+    status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, SFP_TX_STAT);
  
     if(val)
         SET_BIT(status, (attr->index % (SFP52_BIT + 1)));
     else
         CLEAR_BIT(status, (attr->index % (SFP52_BIT + 1)));
 
-    status = i2c_smbus_write_byte_data(x204y_24gt_i2c_client, SFP_TX_STAT, status);
+    status = i2c_smbus_write_byte_data(x204y_cpld_i2c_client, SFP_TX_STAT, status);
     return count;
 }
 
@@ -166,7 +170,7 @@ static ssize_t sys_adc_status_get(struct device *dev, struct device_attribute *d
     sprintf(buf, "");
     if (attr->index == ADC_STAT)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, attr->index);
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
         for (i = 0; i < 8; i++)
         {
             dc_status[i] = status & mask;
@@ -189,7 +193,7 @@ static ssize_t rst_ctl_get(struct device *dev, struct device_attribute *da, char
     u8 value = -EPERM;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
 
-    status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, RST_CTL);
+    status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, RST_CTL);
     GET_BIT(status, attr->index, value);
 
     sprintf(buf, "");
@@ -226,14 +230,14 @@ static ssize_t rst_ctl_set(struct device *dev, struct device_attribute *da, cons
     u32 status = -EPERM;
     u16 val = simple_strtol(buf, NULL, 10);
 
-    status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, RST_CTL);
+    status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, RST_CTL);
  
     if(val)
         SET_BIT(status, (attr->index % 8));
     else
         CLEAR_BIT(status, (attr->index % 8));
 
-    status = i2c_smbus_write_byte_data(x204y_24gt_i2c_client, RST_CTL, status);
+    status = i2c_smbus_write_byte_data(x204y_cpld_i2c_client, RST_CTL, status);
     return count;
 }
 static ssize_t cpld_ctrl1_get(struct device *dev, struct device_attribute *da, char *buf)
@@ -242,7 +246,7 @@ static ssize_t cpld_ctrl1_get(struct device *dev, struct device_attribute *da, c
     u8 value = -EPERM;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
 
-    status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, CPLD_CTL1);
+    status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, CPLD_CTL1);
     GET_BIT(status, attr->index, value);
 
     sprintf(buf, "");
@@ -267,14 +271,14 @@ static ssize_t cpld_ctrl1_set(struct device *dev, struct device_attribute *da, c
     u32 status = -EPERM;
     u16 val = simple_strtol(buf, NULL, 10);
 
-    status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, CPLD_CTL1);
+    status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, CPLD_CTL1);
  
     if(val)
         SET_BIT(status, (attr->index % 8));
     else
         CLEAR_BIT(status, (attr->index % 8));
 
-    status = i2c_smbus_write_byte_data(x204y_24gt_i2c_client, CPLD_CTL1, status);
+    status = i2c_smbus_write_byte_data(x204y_cpld_i2c_client, CPLD_CTL1, status);
     return count;
 }
 static ssize_t fan_rpm_get(struct device *dev, struct device_attribute *da, char *buf)
@@ -286,7 +290,7 @@ static ssize_t fan_rpm_get(struct device *dev, struct device_attribute *da, char
 
     if (FAN1_OUTLET_RPM == attr->index || FAN2_OUTLET_RPM == attr->index || FAN3_OUTLET_RPM == attr->index)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, attr->index);
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
         sprintf(buf, "%s%d", buf, status);
     }
     return sprintf(buf, "%s\n", buf);
@@ -298,7 +302,7 @@ static ssize_t fan_stat_get(struct device *dev, struct device_attribute *da, cha
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
     sprintf(buf, "");
 
-    status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, FAN_STAT);
+    status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, FAN_STAT);
     GET_BIT(status, attr->index, value);
 
     return sprintf(buf, "%s%d\n", buf, value);
@@ -311,7 +315,7 @@ static ssize_t fan_mode_get(struct device *dev, struct device_attribute *da, cha
 
     if (FAN_CTL1 == attr->index)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, attr->index);
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
         sprintf(buf, "%s%d", buf, status & 0x1);
     }
 
@@ -326,7 +330,7 @@ static ssize_t fan_mode_set(struct device *dev, struct device_attribute *da, con
 
     if (FAN_CTL1 == attr->index)
     {
-        status = i2c_smbus_write_byte_data(x204y_24gt_i2c_client, attr->index, val & 0x1);
+        status = i2c_smbus_write_byte_data(x204y_cpld_i2c_client, attr->index, val & 0x1);
     }
 
     return count;
@@ -339,7 +343,7 @@ static ssize_t fan_speed_get(struct device *dev, struct device_attribute *da, ch
 
     if (FAN_CTL2 == attr->index)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, attr->index);
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
         sprintf(buf, "%sfan_mode_level is %d", buf, status % 8);
     }
 
@@ -354,7 +358,7 @@ static ssize_t fan_speed_set(struct device *dev, struct device_attribute *da, co
 
     if (FAN_CTL2 == attr->index)
     {
-        status = i2c_smbus_write_byte_data(x204y_24gt_i2c_client, attr->index, val % 8);
+        status = i2c_smbus_write_byte_data(x204y_cpld_i2c_client, attr->index, val % 8);
     }
 
     return count;
@@ -367,7 +371,7 @@ static ssize_t themal_temp_get(struct device *dev, struct device_attribute *da, 
 
     if (AC5X_LM75 == attr->index)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, attr->index);
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
         sprintf(buf, "%s%d", buf, status);
     }
 
@@ -383,7 +387,7 @@ static ssize_t sys_led_ctrl_get(struct device *dev, struct device_attribute *da,
     sprintf(buf, "SYS LED is set to: ");
     if (SYS_LED == attr->index)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, SYS_LED); //to get register 0x30 0x13
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, SYS_LED); //to get register 0x30 0x13
         status &= 0x1;
         debug_print((KERN_DEBUG "DEBUG : sys_led_ctrl_get led status = %x\n",status));
 
@@ -408,7 +412,7 @@ static ssize_t sys_led_ctrl_set(struct device *dev, struct device_attribute *da,
 
     if (SYS_LED == attr->index)
     {
-        status = i2c_smbus_write_byte_data(x204y_24gt_i2c_client, attr->index, val & 0x1);
+        status = i2c_smbus_write_byte_data(x204y_cpld_i2c_client, attr->index, val & 0x1);
     }
     return count;
 }
@@ -421,7 +425,7 @@ static ssize_t loc_led_ctrl_get(struct device *dev, struct device_attribute *da,
     sprintf(buf, "LOC LED is set to: ");
     if (LOC_LED == attr->index)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, LOC_LED); //to get register 0x30 0x13
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, LOC_LED); //to get register 0x30 0x13
         status &= 0x1;
         debug_print((KERN_DEBUG "DEBUG : loc_led_ctrl_get led status = %x\n",status));
 
@@ -446,7 +450,7 @@ static ssize_t loc_led_ctrl_set(struct device *dev, struct device_attribute *da,
 
     if (LOC_LED == attr->index)
     {
-        status = i2c_smbus_write_byte_data(x204y_24gt_i2c_client, attr->index, val & 0x1);
+        status = i2c_smbus_write_byte_data(x204y_cpld_i2c_client, attr->index, val & 0x1);
     }
     return count;
 }
@@ -460,7 +464,7 @@ static ssize_t hw_reset_get(struct device *dev, struct device_attribute *da, cha
     sprintf(buf, "LOC LED is set to: ");
     if (HW_RESET == attr->index)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, HW_RESET); //to get register 0x30 0x13
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, HW_RESET); //to get register 0x30 0x13
         status &= 0x1;
         debug_print((KERN_DEBUG "DEBUG : HW_RESET is %x\n",status));
 
@@ -485,7 +489,7 @@ static ssize_t hw_reset_set(struct device *dev, struct device_attribute *da, con
 
     if (HW_RESET == attr->index)
     {
-        status = i2c_smbus_write_byte_data(x204y_24gt_i2c_client, attr->index, val & 0x1);
+        status = i2c_smbus_write_byte_data(x204y_cpld_i2c_client, attr->index, val & 0x1);
     }
     return count;
 }
@@ -497,7 +501,7 @@ static ssize_t device_type_get(struct device *dev, struct device_attribute *da, 
 
     if (DEVICE_TYPE == attr->index)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, attr->index);
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
         return sprintf(buf, "%d\n", status & 0x3);
     }
     return sprintf(buf, "\n");
@@ -510,7 +514,7 @@ static ssize_t device_type_set(struct device *dev, struct device_attribute *da, 
 
     if (DEVICE_TYPE == attr->index)
     {
-        i2c_smbus_write_byte_data(x204y_24gt_i2c_client, attr->index, val & 0x3);
+        i2c_smbus_write_byte_data(x204y_cpld_i2c_client, attr->index, val & 0x3);
     }
     return count;
 }
@@ -522,7 +526,7 @@ static ssize_t poe_percent_get(struct device *dev, struct device_attribute *da, 
 
     if (POE_PERCENT == attr->index)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, attr->index);
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
         return sprintf(buf, "%d\n", status);
     }
     return sprintf(buf, "\n");
@@ -535,7 +539,7 @@ static ssize_t poe_percent_set(struct device *dev, struct device_attribute *da, 
 
     if (POE_PERCENT == attr->index)
     {
-        i2c_smbus_write_byte_data(x204y_24gt_i2c_client, attr->index, val % 100);
+        i2c_smbus_write_byte_data(x204y_cpld_i2c_client, attr->index, val % 100);
     }
     return count;
 }
@@ -547,7 +551,7 @@ static ssize_t fan_num_get(struct device *dev, struct device_attribute *da, char
 
     if (FAN_NUM == attr->index)
     {
-        status = i2c_smbus_read_byte_data(x204y_24gt_i2c_client, attr->index);
+        status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
     }
     return sprintf(buf, "%d", status);
 }
@@ -581,33 +585,7 @@ static int Asterfusion_i2c_probe(struct i2c_client *client)
     mutex_init(&data->update_lock);
     dev_info(&client->dev, "chip found\n");
 
-    /* Register sysfs hooks */
-    status = sysfs_create_group(&client->dev.kobj, &X204Y_24GT_SYS_group);
-    if (status)
-    {
-        goto exit_free;
-    }
-    status = sysfs_create_group(&client->dev.kobj, &X204Y_24GT_Reset_group);
-    if (status)
-    {
-        goto exit_free;
-    }
-    status = sysfs_create_group(&client->dev.kobj, &X204Y_24GT_Sensor_group);
-    if (status)
-    {
-        goto exit_free;
-    }
-    status = sysfs_create_group(&client->dev.kobj, &X204Y_24GT_Led_group);
-    if (status)
-    {
-        goto exit_free;
-    }
-    status = sysfs_create_group(&client->dev.kobj, &X204Y_24GT_SFP_group);
-    if (status)
-    {
-        goto exit_free;
-    }
-    status = sysfs_create_group(&client->dev.kobj, &X204Y_24GT_FAN_group);
+    status = sysfs_create_groups(&client->dev.kobj, x204y_cpld_groups);
     if (status)
     {
         goto exit_free;
@@ -623,12 +601,7 @@ static int Asterfusion_i2c_probe(struct i2c_client *client)
 
     return 0;
 exit_remove:
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_SYS_group);
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_Reset_group);
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_Sensor_group);
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_Led_group);
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_SFP_group);
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_FAN_group);
+    sysfs_remove_groups(&client->dev.kobj, x204y_cpld_groups);
 
 exit_free:
     kfree(data);
@@ -640,19 +613,14 @@ static void Asterfusion_i2c_remove(struct i2c_client *client)
 {
     struct Asterfusion_i2c_data *data = i2c_get_clientdata(client);
     hwmon_device_unregister(data->hwmon_dev);
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_SYS_group);
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_Reset_group);
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_Sensor_group);
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_Led_group);
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_SFP_group);
-    sysfs_remove_group(&client->dev.kobj, &X204Y_24GT_FAN_group);
+    sysfs_remove_groups(&client->dev.kobj, x204y_cpld_groups);
 
     kfree(data);
 }
 
 static const struct i2c_device_id Asterfusion_i2c_id[] =
 {
-    { "x204y_24gt", 0 },
+    { "x204y_cpld", 0 },
     {},
 };
 
@@ -662,7 +630,7 @@ static struct i2c_driver Asterfusion_i2c_driver =
     .class        = I2C_CLASS_HWMON,
     .driver =
     {
-        .name     = "x204y_24gt",
+        .name     = "x204y_cpld",
     },
     .probe        = Asterfusion_i2c_probe,
     .remove       = Asterfusion_i2c_remove,
@@ -670,10 +638,10 @@ static struct i2c_driver Asterfusion_i2c_driver =
     .address_list = normal_i2c,
 };
 
-static struct i2c_board_info X204Y_24GT_i2c_info[] __initdata =
+static struct i2c_board_info x204y_cpld_i2c_info[] __initdata =
 {
     {
-        I2C_BOARD_INFO("x204y_24gt", 0x40),
+        I2C_BOARD_INFO("x204y_cpld", 0x40),
         .platform_data = NULL,
     },
 };
@@ -681,25 +649,44 @@ static struct i2c_board_info X204Y_24GT_i2c_info[] __initdata =
 static int __init Asterfusion_i2c_init(void)
 {
     struct i2c_adapter *i2c_adap;
-    i2c_adap = i2c_get_adapter(6);
+    int ret;
 
-    x204y_24gt_i2c_client = i2c_new_client_device(i2c_adap, &X204Y_24GT_i2c_info[0]);
-    if (x204y_24gt_i2c_client == NULL)
-    {
-        printk("ERROR: x204y_24gt_i2c_client FAILED!\n");
-        return -1;
+    if (ports != 24 && ports != 48) {
+        pr_err("x204y_cpld: invalid ports=%u (expected 24 or 48)\n", ports);
+        return -EINVAL;
     }
-    return i2c_add_driver(&Asterfusion_i2c_driver);
+
+    i2c_adap = i2c_get_adapter(6);
+    if (!i2c_adap) {
+        pr_err("x204y_cpld: i2c adapter 6 not found\n");
+        return -ENODEV;
+    }
+
+    x204y_cpld_i2c_client = i2c_new_client_device(i2c_adap, &x204y_cpld_i2c_info[0]);
+    i2c_put_adapter(i2c_adap);
+    if (IS_ERR(x204y_cpld_i2c_client)) {
+        ret = PTR_ERR(x204y_cpld_i2c_client);
+        x204y_cpld_i2c_client = NULL;
+        pr_err("x204y_cpld: failed to register i2c client: %d\n", ret);
+        return ret;
+    }
+
+    ret = i2c_add_driver(&Asterfusion_i2c_driver);
+    if (ret) {
+        i2c_unregister_device(x204y_cpld_i2c_client);
+        x204y_cpld_i2c_client = NULL;
+    }
+    return ret;
 }
 
 static void __exit Asterfusion_i2c_exit(void)
 {
-    i2c_unregister_device(x204y_24gt_i2c_client);
     i2c_del_driver(&Asterfusion_i2c_driver);
+    i2c_unregister_device(x204y_cpld_i2c_client);
 }
 
 MODULE_AUTHOR("Asterfusion Inc.");
-MODULE_DESCRIPTION("Asterfusion X204Y-24GT-M i2c Driver");
+MODULE_DESCRIPTION("Asterfusion CX204Y CPLD I2C Driver");
 MODULE_LICENSE("GPL");
 
 module_init(Asterfusion_i2c_init);
