@@ -1,3 +1,10 @@
+platform-modules-asterfusion-ac5x (2.0.1) resolute; urgency=medium
+
+  * Use sysfs_emit and sysfs_emit_at for x204y-cpld reads to avoid
+    overlapping sprintf buffers and preserve existing sysfs output.
+
+ -- Sheldon Qi <sheldon.qi@canonical.com>  Fri, 18 Dec 2026 07:32:34 +0000
+
 platform-modules-asterfusion-ac5x (2.0.0) resolute; urgency=medium
 
   * Rename source package to platform-modules-asterfusion-ac5x and split into

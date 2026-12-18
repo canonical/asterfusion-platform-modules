@@ -1,5 +1,4 @@
 /* An hwmon driver for Asterfusion CX204Y CPLD I2C Module */
-#pragma GCC diagnostic ignored "-Wformat-zero-length"
 #include "x204y-cpld.h"
 
 /* Addresses scanned */
@@ -16,14 +15,13 @@ static ssize_t cpld_byte_get(struct device *dev, struct device_attribute *da, ch
 {
     u32 status = -EPERM;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
-    sprintf(buf, "");
 
     if (CPLD_VER == attr->index || BOARD_VER == attr->index)
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
     }
 
-    return sprintf(buf, "%02x", status);
+    return sysfs_emit(buf, "%02x", status);
 }
 
 static ssize_t sfp_status_get(struct device *dev, struct device_attribute *da, char *buf)
@@ -32,11 +30,11 @@ static ssize_t sfp_status_get(struct device *dev, struct device_attribute *da, c
     u8 port_num = (ports == 24) ? 25 : 49;
     u8 i;
     u8 mask = 0x1;
+    int len = 0;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
 
     status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
 
-    sprintf(buf, "");
     switch(attr->index)
     {
         case SFP_TX_FAULT:
@@ -45,11 +43,11 @@ static ssize_t sfp_status_get(struct device *dev, struct device_attribute *da, c
             {
                 if (status & mask)
                 {
-                    sprintf(buf, "%sSFP %02d Tx failed\n", buf, port_num);
+                    len += sysfs_emit_at(buf, len, "SFP %02d Tx failed\n", port_num);
                 }
                 else
                 {
-                    sprintf(buf, "%sSFP %02d Tx ok\n", buf, port_num);
+                    len += sysfs_emit_at(buf, len, "SFP %02d Tx ok\n", port_num);
                 }
                 port_num++;
                 mask = mask << 1;
@@ -63,11 +61,11 @@ static ssize_t sfp_status_get(struct device *dev, struct device_attribute *da, c
             {
                 if (status & mask)
                 {
-                    sprintf(buf, "%sSFP %02d is not present\n", buf, port_num);
+                    len += sysfs_emit_at(buf, len, "SFP %02d is not present\n", port_num);
                 }
                 else
                 {
-                    sprintf(buf, "%sSFP %02d is present\n", buf, port_num);
+                    len += sysfs_emit_at(buf, len, "SFP %02d is present\n", port_num);
                 }
                 port_num++;
                 mask = mask << 1;
@@ -81,11 +79,11 @@ static ssize_t sfp_status_get(struct device *dev, struct device_attribute *da, c
             {
                 if (status & mask)
                 {
-                    sprintf(buf, "%sSFP %02d loss of signal\n", buf, port_num);
+                    len += sysfs_emit_at(buf, len, "SFP %02d loss of signal\n", port_num);
                 }
                 else
                 {
-                    sprintf(buf, "%sSFP %02d signal detected\n", buf, port_num);
+                    len += sysfs_emit_at(buf, len, "SFP %02d signal detected\n", port_num);
                 }
                 port_num++;
                 mask = mask << 1;
@@ -99,11 +97,11 @@ static ssize_t sfp_status_get(struct device *dev, struct device_attribute *da, c
             {
                 if (status & mask)
                 {
-                    sprintf(buf, "%sSFP %02d Disable TX\n", buf, port_num);
+                    len += sysfs_emit_at(buf, len, "SFP %02d Disable TX\n", port_num);
                 }
                 else
                 {
-                    sprintf(buf, "%sSFP %02d Enable TX\n", buf, port_num);
+                    len += sysfs_emit_at(buf, len, "SFP %02d Enable TX\n", port_num);
                 }
                 port_num++;
                 mask = mask << 1;
@@ -112,7 +110,8 @@ static ssize_t sfp_status_get(struct device *dev, struct device_attribute *da, c
 
         break;
     }
-    return sprintf(buf, "%s\n", buf);
+    len += sysfs_emit_at(buf, len, "\n");
+    return len;
 }
 static ssize_t sfp_tx_get(struct device *dev, struct device_attribute *da, char *buf)
 {
@@ -123,23 +122,18 @@ static ssize_t sfp_tx_get(struct device *dev, struct device_attribute *da, char 
     status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, SFP_TX_STAT);
     GET_BIT(status, attr->index, value);
 
-    sprintf(buf, "");
     switch(attr->index)
     {
         case SFP52_BIT:
-        sprintf(buf, "%sSFP52 tx_disable =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "SFP52 tx_disable =  0x%x\n\n", value);
         case SFP51_BIT:
-        sprintf(buf, "%sSFP51 tx_disable =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "SFP51 tx_disable =  0x%x\n\n", value);
         case SFP50_BIT:
-        sprintf(buf, "%sSFP50 tx_disable =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "SFP50 tx_disable =  0x%x\n\n", value);
         case SFP49_BIT:
-        sprintf(buf, "%sSFP49 tx_disable =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "SFP49 tx_disable =  0x%x\n\n", value);
     }
-    return sprintf(buf, "%s\n", buf);
+    return sysfs_emit(buf, "\n");
 }
 static ssize_t sfp_tx_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
 {
@@ -166,8 +160,8 @@ static ssize_t sys_adc_status_get(struct device *dev, struct device_attribute *d
     u8 i;
     u16 dc_status [8] = {0};
     u8 mask = 0x1;
+    int len = 0;
 
-    sprintf(buf, "");
     if (attr->index == ADC_STAT)
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
@@ -176,16 +170,17 @@ static ssize_t sys_adc_status_get(struct device *dev, struct device_attribute *d
             dc_status[i] = status & mask;
             mask = mask << 1;
         }
-        sprintf(buf, "%svdd_core_0v8_pg is %s\n", buf, dc_status[0]?"normal":"abnormal");
-        sprintf(buf, "%svcc3v3_pg       is %s\n", buf, dc_status[1]?"normal":"abnormal");
-        sprintf(buf, "%svcc1v2_pg       is %s\n", buf, dc_status[2]?"normal":"abnormal");
-        sprintf(buf, "%svcc1v15_pg      is %s\n", buf, dc_status[3]?"normal":"abnormal");
-        sprintf(buf, "%svcc1v5_pg       is %s\n", buf, dc_status[4]?"normal":"abnormal");
-        sprintf(buf, "%svcc2v5_pg       is %s\n", buf, dc_status[5]?"normal":"abnormal");
-        sprintf(buf, "%svcc5v_pg        is %s\n", buf, dc_status[6]?"normal":"abnormal");
-        sprintf(buf, "%svtt_ddr_pg      is %s\n", buf, dc_status[7]?"normal":"abnormal");
+        len += sysfs_emit_at(buf, len, "vdd_core_0v8_pg is %s\n", dc_status[0]?"normal":"abnormal");
+        len += sysfs_emit_at(buf, len, "vcc3v3_pg       is %s\n", dc_status[1]?"normal":"abnormal");
+        len += sysfs_emit_at(buf, len, "vcc1v2_pg       is %s\n", dc_status[2]?"normal":"abnormal");
+        len += sysfs_emit_at(buf, len, "vcc1v15_pg      is %s\n", dc_status[3]?"normal":"abnormal");
+        len += sysfs_emit_at(buf, len, "vcc1v5_pg       is %s\n", dc_status[4]?"normal":"abnormal");
+        len += sysfs_emit_at(buf, len, "vcc2v5_pg       is %s\n", dc_status[5]?"normal":"abnormal");
+        len += sysfs_emit_at(buf, len, "vcc5v_pg        is %s\n", dc_status[6]?"normal":"abnormal");
+        len += sysfs_emit_at(buf, len, "vtt_ddr_pg      is %s\n", dc_status[7]?"normal":"abnormal");
     }
-    return sprintf(buf, "%s\n", buf);
+    len += sysfs_emit_at(buf, len, "\n");
+    return len;
 }
 static ssize_t rst_ctl_get(struct device *dev, struct device_attribute *da, char *buf)
 {
@@ -196,32 +191,24 @@ static ssize_t rst_ctl_get(struct device *dev, struct device_attribute *da, char
     status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, RST_CTL);
     GET_BIT(status, attr->index, value);
 
-    sprintf(buf, "");
     switch(attr->index)
     {
         case PCA9548_CTL_BIT:
-        sprintf(buf, "%sRESET_PCA9548 status =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "RESET_PCA9548 status =  0x%x\n\n", value);
         case PHY6_CTL_BIT:
-        sprintf(buf, "%sRESET_PHY6 status =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "RESET_PHY6 status =  0x%x\n\n", value);
         case PHY5_CTL_BIT:
-        sprintf(buf, "%sRESET_PHY5 status =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "RESET_PHY5 status =  0x%x\n\n", value);
         case PHY4_CTL_BIT:
-        sprintf(buf, "%sRESET_PHY4 status =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "RESET_PHY4 status =  0x%x\n\n", value);
         case PHY3_CTL_BIT:
-        sprintf(buf, "%sRESET_PHY3 status =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "RESET_PHY3 status =  0x%x\n\n", value);
         case PHY2_CTL_BIT:
-        sprintf(buf, "%sRESET_PHY2 status =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "RESET_PHY2 status =  0x%x\n\n", value);
         case PHY1_CTL_BIT:
-        sprintf(buf, "%sRESET_PHY1 status =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "RESET_PHY1 status =  0x%x\n\n", value);
     }
-    return sprintf(buf, "%s\n", buf);
+    return sysfs_emit(buf, "\n");
 }
 static ssize_t rst_ctl_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
 {
@@ -249,20 +236,16 @@ static ssize_t cpld_ctrl1_get(struct device *dev, struct device_attribute *da, c
     status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, CPLD_CTL1);
     GET_BIT(status, attr->index, value);
 
-    sprintf(buf, "");
     switch(attr->index)
     {
         case EEPROM_WP_CTRL_BIT:
-        sprintf(buf, "%sEEPROM_WP status =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "EEPROM_WP status =  0x%x\n\n", value);
         case OVER_TEMP_CTRL_BIT:
-        sprintf(buf, "%sOVER_TEMP status =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "OVER_TEMP status =  0x%x\n\n", value);
         case WDT_CTRL_BIT:
-        sprintf(buf, "%sWDT status =  0x%x\n", buf, value);
-        break;
+            return sysfs_emit(buf, "WDT status =  0x%x\n\n", value);
     }
-    return sprintf(buf, "%s\n", buf);
+    return sysfs_emit(buf, "\n");
 }
 static ssize_t cpld_ctrl1_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
 {
@@ -286,40 +269,37 @@ static ssize_t fan_rpm_get(struct device *dev, struct device_attribute *da, char
     u32 status = -EPERM;
 
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
-    sprintf(buf, "");
 
     if (FAN1_OUTLET_RPM == attr->index || FAN2_OUTLET_RPM == attr->index || FAN3_OUTLET_RPM == attr->index)
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
-        sprintf(buf, "%s%d", buf, status);
+        return sysfs_emit(buf, "%d\n", status);
     }
-    return sprintf(buf, "%s\n", buf);
+    return sysfs_emit(buf, "\n");
 }
 static ssize_t fan_stat_get(struct device *dev, struct device_attribute *da, char *buf)
 {
     u32 status = -EPERM;
     u8 value = -EPERM;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
-    sprintf(buf, "");
 
     status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, FAN_STAT);
     GET_BIT(status, attr->index, value);
 
-    return sprintf(buf, "%s%d\n", buf, value);
+    return sysfs_emit(buf, "%d\n", value);
 }
 static ssize_t fan_mode_get(struct device *dev, struct device_attribute *da, char *buf)
 {
     u32 status = -EPERM;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
-    sprintf(buf, "");
 
     if (FAN_CTL1 == attr->index)
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
-        sprintf(buf, "%s%d", buf, status & 0x1);
+        return sysfs_emit(buf, "%d\n", status & 0x1);
     }
 
-    return sprintf(buf, "%s\n", buf);
+    return sysfs_emit(buf, "\n");
 }
 static ssize_t fan_mode_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
 {
@@ -339,15 +319,14 @@ static ssize_t fan_speed_get(struct device *dev, struct device_attribute *da, ch
 {
     u32 status = -EPERM;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
-    sprintf(buf, "");
 
     if (FAN_CTL2 == attr->index)
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
-        sprintf(buf, "%sfan_mode_level is %d", buf, status % 8);
+        return sysfs_emit(buf, "fan_mode_level is %d\n", status % 8);
     }
 
-    return sprintf(buf, "%s\n", buf);
+    return sysfs_emit(buf, "\n");
 }
 static ssize_t fan_speed_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
 {
@@ -367,41 +346,32 @@ static ssize_t themal_temp_get(struct device *dev, struct device_attribute *da, 
 {
     u32 status = -EPERM;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
-    sprintf(buf, "");
 
     if (AC5X_LM75 == attr->index)
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
-        sprintf(buf, "%s%d", buf, status);
+        return sysfs_emit(buf, "%d\n", status);
     }
 
-    return sprintf(buf, "%s\n", buf);  
+    return sysfs_emit(buf, "\n");
 }
 
 static ssize_t sys_led_ctrl_get(struct device *dev, struct device_attribute *da, char *buf)
 {
-    u8 status = -EPERM;
-
+    const char *state = "";
+    u8 status;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
-    
-    sprintf(buf, "SYS LED is set to: ");
+
     if (SYS_LED == attr->index)
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, SYS_LED); //to get register 0x30 0x13
         status &= 0x1;
         debug_print((KERN_DEBUG "DEBUG : sys_led_ctrl_get led status = %x\n",status));
 
-        if(status == LED_GREEN_BLINK)
-        {
-            sprintf(buf, "%sgreen and blink\n", buf);
-        }
-        else if(status == LED_GREEN)
-        {
-            sprintf(buf, "%sgreen\n", buf);
-        }
+        state = status == LED_GREEN_BLINK ? "green and blink\n" : "green\n";
     }
 
-    return sprintf(buf, "%s", buf);
+    return sysfs_emit(buf, "SYS LED is set to: %s", state);
 }
 static ssize_t sys_led_ctrl_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
 {
@@ -418,28 +388,20 @@ static ssize_t sys_led_ctrl_set(struct device *dev, struct device_attribute *da,
 }
 static ssize_t loc_led_ctrl_get(struct device *dev, struct device_attribute *da, char *buf)
 {
-    u8 status = -EPERM;
-
+    const char *state = "";
+    u8 status;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
-    
-    sprintf(buf, "LOC LED is set to: ");
+
     if (LOC_LED == attr->index)
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, LOC_LED); //to get register 0x30 0x13
         status &= 0x1;
         debug_print((KERN_DEBUG "DEBUG : loc_led_ctrl_get led status = %x\n",status));
 
-        if(status == 0)
-        {
-            sprintf(buf, "%soff\n", buf);
-        }
-        else if(status == 1)
-        {
-            sprintf(buf, "%son\n", buf);
-        }
+        state = status == 0 ? "off\n" : "on\n";
     }
 
-    return sprintf(buf, "%s", buf);
+    return sysfs_emit(buf, "LOC LED is set to: %s", state);
 }
 static ssize_t loc_led_ctrl_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
 {
@@ -457,28 +419,20 @@ static ssize_t loc_led_ctrl_set(struct device *dev, struct device_attribute *da,
 
 static ssize_t hw_reset_get(struct device *dev, struct device_attribute *da, char *buf)
 {
-    u8 status = -EPERM;
-
+    const char *state = "";
+    u8 status;
     struct sensor_device_attribute *attr = to_sensor_dev_attr(da);
-    
-    sprintf(buf, "LOC LED is set to: ");
+
     if (HW_RESET == attr->index)
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, HW_RESET); //to get register 0x30 0x13
         status &= 0x1;
         debug_print((KERN_DEBUG "DEBUG : HW_RESET is %x\n",status));
 
-        if(status == 0)
-        {
-            sprintf(buf, "%sset\n", buf);
-        }
-        else if(status == 1)
-        {
-            sprintf(buf, "%snot set\n", buf);
-        }
+        state = status == 0 ? "set\n" : "not set\n";
     }
 
-    return sprintf(buf, "%s", buf);
+    return sysfs_emit(buf, "LOC LED is set to: %s", state);
 }
 static ssize_t hw_reset_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
 {
@@ -502,9 +456,9 @@ static ssize_t device_type_get(struct device *dev, struct device_attribute *da, 
     if (DEVICE_TYPE == attr->index)
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
-        return sprintf(buf, "%d\n", status & 0x3);
+        return sysfs_emit(buf, "%d\n", status & 0x3);
     }
-    return sprintf(buf, "\n");
+    return sysfs_emit(buf, "\n");
 }
 
 static ssize_t device_type_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
@@ -527,9 +481,9 @@ static ssize_t poe_percent_get(struct device *dev, struct device_attribute *da, 
     if (POE_PERCENT == attr->index)
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
-        return sprintf(buf, "%d\n", status);
+        return sysfs_emit(buf, "%d\n", status);
     }
-    return sprintf(buf, "\n");
+    return sysfs_emit(buf, "\n");
 }
 
 static ssize_t poe_percent_set(struct device *dev, struct device_attribute *da, const char *buf, size_t count)
@@ -553,7 +507,7 @@ static ssize_t fan_num_get(struct device *dev, struct device_attribute *da, char
     {
         status = i2c_smbus_read_byte_data(x204y_cpld_i2c_client, attr->index);
     }
-    return sprintf(buf, "%d", status);
+    return sysfs_emit(buf, "%d", status);
 }
 
 /* end of function */
