@@ -110,11 +110,13 @@ static ssize_t fan_num_get(struct device *dev, struct device_attribute *da, char
 /* struct i2c_data */
 struct Asterfusion_i2c_data
 {
+    struct i2c_client  *client;
     struct device      *hwmon_dev;
     struct mutex        update_lock;
     char                valid;          /* !=0 if registers are valid */
     unsigned long       last_updated;   /* In jiffies */
     u8  status;                         /* Status register read from CPLD */
+    u8  fan_num;
 };
 
 /* struct i2c_sysfs_attributes */

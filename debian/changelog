@@ -7,7 +7,9 @@ platform-modules-asterfusion-ac5x (2.0.0) resolute; urgency=medium
     - platform-modules-asterfusion-cx204y-48gt
     - platform-modules-asterfusion-cx204y-24gt
   * Merge x204y-48gt and x204y-24gt CPLD drivers into unified x204y-cpld.ko
-    with ports=24|48 module parameter and unified X204Y_* sysfs groups.
+    with ports=24|48 module parameter, unified X204Y_* sysfs groups, and
+    standard Linux hwmon ABI (temp1_input/label, fan1..3_input/label via
+    hwmon_device_register_with_info).
   * Import AC5X device tree sources and CX204Y userspace platform support
     (cx204y-init, systemd service, sonic_platform wheel) from sonic-buildimage.
   * Resolve Ubuntu NOS vs Ubuntu-SONiC packaging conflicts:

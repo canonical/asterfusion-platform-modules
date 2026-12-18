@@ -558,13 +558,114 @@ static ssize_t fan_num_get(struct device *dev, struct device_attribute *da, char
 
 /* end of function */
 
+static const u8 x204y_fan_rpm_regs[3] = {
+    FAN1_OUTLET_RPM,
+    FAN2_OUTLET_RPM,
+    FAN3_OUTLET_RPM,
+};
 
+static const char *const x204y_fan_labels[3] = {
+    "Fan 1",
+    "Fan 2",
+    "Fan 3",
+};
 
+static umode_t x204y_hwmon_is_visible(const void *drvdata,
+                                      enum hwmon_sensor_types type,
+                                      u32 attr, int channel)
+{
+    const struct Asterfusion_i2c_data *data = drvdata;
+
+    switch (type) {
+    case hwmon_temp:
+        if (channel == 0 && (attr == hwmon_temp_input || attr == hwmon_temp_label))
+            return 0444;
+        break;
+    case hwmon_fan:
+        if (channel >= 0 && channel < data->fan_num &&
+            (attr == hwmon_fan_input || attr == hwmon_fan_label))
+            return 0444;
+        break;
+    default:
+        break;
+    }
+    return 0;
+}
+
+static int x204y_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
+                            u32 attr, int channel, long *val)
+{
+    struct Asterfusion_i2c_data *data = dev_get_drvdata(dev);
+    int ret;
+
+    switch (type) {
+    case hwmon_temp:
+        if (attr != hwmon_temp_input || channel != 0)
+            return -EOPNOTSUPP;
+        ret = i2c_smbus_read_byte_data(data->client, AC5X_LM75);
+        if (ret < 0)
+            return ret;
+        *val = (long)ret * 500;
+        return 0;
+    case hwmon_fan:
+        if (attr != hwmon_fan_input || channel < 0 || channel >= data->fan_num)
+            return -EOPNOTSUPP;
+        ret = i2c_smbus_read_byte_data(data->client, x204y_fan_rpm_regs[channel]);
+        if (ret < 0)
+            return ret;
+        *val = (long)ret * 60;
+        return 0;
+    default:
+        return -EOPNOTSUPP;
+    }
+}
+
+static int x204y_hwmon_read_string(struct device *dev, enum hwmon_sensor_types type,
+                                   u32 attr, int channel, const char **str)
+{
+    struct Asterfusion_i2c_data *data = dev_get_drvdata(dev);
+
+    switch (type) {
+    case hwmon_temp:
+        if (attr != hwmon_temp_label || channel != 0)
+            return -EOPNOTSUPP;
+        *str = "LM75B / AC5X";
+        return 0;
+    case hwmon_fan:
+        if (attr != hwmon_fan_label || channel < 0 || channel >= data->fan_num)
+            return -EOPNOTSUPP;
+        *str = x204y_fan_labels[channel];
+        return 0;
+    default:
+        return -EOPNOTSUPP;
+    }
+}
+
+static const struct hwmon_channel_info *const x204y_hwmon_info[] = {
+    HWMON_CHANNEL_INFO(temp, HWMON_T_INPUT | HWMON_T_LABEL),
+    HWMON_CHANNEL_INFO(fan,
+                       HWMON_F_INPUT | HWMON_F_LABEL,
+                       HWMON_F_INPUT | HWMON_F_LABEL,
+                       HWMON_F_INPUT | HWMON_F_LABEL),
+    NULL
+};
+
+static const struct hwmon_ops x204y_hwmon_ops = {
+    .is_visible  = x204y_hwmon_is_visible,
+    .read        = x204y_hwmon_read,
+    .read_string = x204y_hwmon_read_string,
+};
+
+static const struct hwmon_chip_info x204y_hwmon_chip_info = {
+    .ops  = &x204y_hwmon_ops,
+    .info = x204y_hwmon_info,
+};
 
 static int Asterfusion_i2c_probe(struct i2c_client *client)
 {
     struct Asterfusion_i2c_data *data;
     int status;
+    int fan_num;
     if (!i2c_check_functionality(client->adapter, I2C_FUNC_SMBUS_BYTE_DATA | I2C_FUNC_SMBUS_WORD_DATA))
     {
         status = -EIO;
@@ -577,11 +678,14 @@ static int Asterfusion_i2c_probe(struct i2c_client *client)
         status = -ENOMEM;
         goto exit;
     }
- 
+
 
     i2c_set_clientdata(client, data);
 
+    data->client = client;
     data->valid = 0;
+    fan_num = i2c_smbus_read_byte_data(client, FAN_NUM);
+    data->fan_num = (fan_num == 2) ? 2 : 3;
     mutex_init(&data->update_lock);
     dev_info(&client->dev, "chip found\n");
 
@@ -591,7 +695,11 @@ static int Asterfusion_i2c_probe(struct i2c_client *client)
         goto exit_free;
     }
 
-    data->hwmon_dev = hwmon_device_register(&client->dev);
+    data->hwmon_dev = hwmon_device_register_with_info(&client->dev,
+                                                      "x204y_cpld",
+                                                      data,
+                                                      &x204y_hwmon_chip_info,
+                                                      NULL);
     if (IS_ERR(data->hwmon_dev))
     {
         status = PTR_ERR(data->hwmon_dev);
