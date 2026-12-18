@@ -7,12 +7,11 @@ Kernel modules, device trees, and userspace platform support for Asterfusion AC5
 - `mvcpss/` — Marvell CPSS kernel module (`mvcpss.ko`), sourced from [`Marvell-switching/mrvl-prestera`](https://github.com/Marvell-switching/mrvl-prestera) (`drivers/generic` @ `5607a8b`) under the GPL-2 license option.
 - `x204y-cpld/` — Unified Asterfusion CX204Y-48GT/24GT CPLD I2C hwmon driver (`x204y-cpld.ko`, parameter `ports=48|24`, standard Linux hwmon `temp1` and `fan1..3` attributes plus `X204Y_*` sysfs groups), ported to Linux 7.0.
 - `dts/` — Vendored Linux 7.0 AC5/AC5X `.dtsi` headers and the `ac5-98dx35xx-asterfusion-cx204y-48gt.dts` board device tree (shared by 48GT and 24GT).
-- `cx204y/`, `cx204y-init` — Board initialization script (`/usr/sbin/cx204y-init`), systemd service template, and `sonic_platform` Python API package.
-- `debian/` — Debian `3.0 (native)` multi-binary packaging producing four `arm64` packages:
+- `cx204y/`, `cx204y-init` — Unified board initialization script (`/usr/sbin/cx204y-init`, auto-detecting 48GT/24GT from ONIE EEPROM `7-0050/eeprom` with optional `/etc/default/cx204y` override), systemd unit (`cx204y-platform-init.service`), and `sonic_platform` Python API package.
+- `debian/` — Debian `3.0 (native)` multi-binary packaging producing three `arm64` packages:
   - `asterfusion-ac5x-modules-7.0.0-1002-sonic`
   - `asterfusion-ac5x-dtb`
-  - `platform-modules-asterfusion-cx204y-48gt`
-  - `platform-modules-asterfusion-cx204y-24gt`
+  - `platform-modules-asterfusion-cx204y`
 
 ## Release Workflow
 

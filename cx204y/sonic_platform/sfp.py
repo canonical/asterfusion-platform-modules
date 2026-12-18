@@ -1,6 +1,6 @@
 try:
     import os
-    from sonic_platform.board import COPPER_PORTS
+    from sonic_platform.board import detect_copper_ports
     from sonic_platform_base.sonic_xcvr.sfp_optoe_base import SfpOptoeBase
     from sonic_py_common.logger import Logger
     from sonic_py_common import device_info
@@ -19,7 +19,7 @@ class Sfp(SfpOptoeBase):
     instances = []
 
     # def __init__(self, index, sfp_type, stub):
-    def __init__(self, index, sfp_type, eeprom_path, present_path):
+    def __init__(self, index, sfp_type, eeprom_path, present_path, copper_ports=None):
         SfpOptoeBase.__init__(self)
 
         self.index = index
@@ -27,6 +27,7 @@ class Sfp(SfpOptoeBase):
         self.sfp_type = sfp_type
         self.eeprom_path = eeprom_path
         self.present_path = present_path
+        self._copper_ports = detect_copper_ports() if copper_ports is None else copper_ports
 
         self.name = sfp_type + str(index)
 
@@ -63,7 +64,7 @@ class Sfp(SfpOptoeBase):
         """
         if self.sfp_type == COPPER_TYPE:
             return False
-        line = self.index - COPPER_PORTS
+        line = self.index - self._copper_ports
         try:
           reg_file = open(self.present_path, 'r')
         except IOError as e:

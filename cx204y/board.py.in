@@ -1,2 +1,0 @@
-COPPER_PORTS = @PORTS@
-CPLD = "/sys/bus/i2c/devices/6-0040/X204Y"

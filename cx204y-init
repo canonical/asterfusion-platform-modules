@@ -1,9 +1,9 @@
 #!/bin/sh
 set -eu
 
-ports=$1
 i2c=/sys/bus/i2c/devices
 cpld=$i2c/6-0040/X204Y
+eeprom=$i2c/7-0050/eeprom
 
 wait_for_device() {
     for attempt in $(seq 1 50); do
@@ -12,6 +12,61 @@ wait_for_device() {
     done
     echo "Timed out waiting for $1" >&2
     return 1
+}
+
+detect_ports_from_eeprom() {
+    python3 - "$1" <<'EOF'
+import struct, sys
+
+with open(sys.argv[1], "rb") as fd:
+    hdr = fd.read(11)
+    if len(hdr) < 11 or hdr[:8] != b"TlvInfo\x00" or hdr[8] != 1:
+        sys.exit(1)
+    total_len = struct.unpack(">H", hdr[9:11])[0]
+    if total_len > 2048:
+        sys.exit(1)
+    body = fd.read(total_len)
+
+pos = 0
+end = len(body)
+vals = {}
+while pos + 2 <= end:
+    code, length = body[pos], body[pos + 1]
+    pos += 2
+    if pos + length > end:
+        break
+    if code in (0x21, 0x28):
+        vals[code] = body[pos:pos + length].decode("ascii", "ignore").lower()
+    pos += length
+    if code == 0xFE:
+        break
+
+for code in (0x21, 0x28):
+    val = vals.get(code, "")
+    if "24gt" in val:
+        print("24")
+        sys.exit(0)
+    if "48gt" in val:
+        print("48")
+        sys.exit(0)
+sys.exit(1)
+EOF
+}
+
+resolve_ports() {
+    if [ -n "${1:-}" ]; then
+        printf '%s\n' "$1"
+        return 0
+    fi
+    if [ -r /etc/default/cx204y ]; then
+        PORTS=
+        . /etc/default/cx204y
+        if [ -n "${PORTS:-}" ]; then
+            printf '%s\n' "$PORTS"
+            return 0
+        fi
+    fi
+    detect_ports_from_eeprom "$eeprom"
 }
 
 init_sfp_eeproms() {
@@ -38,11 +93,24 @@ init_sfp_eeproms() {
 for module in i2c-dev i2c-mv64xxx i2c-mux-pca954x at24 optoe mvcpss; do
     modprobe "$module"
 done
+wait_for_device "$eeprom"
+chmod 0444 "$eeprom"
+
+if ! ports=$(resolve_ports "${1:-}"); then
+    echo "CX204Y: cannot determine port count from $eeprom; set PORTS=24|48 in /etc/default/cx204y" >&2
+    exit 1
+fi
+case "$ports" in
+    24|48) ;;
+    *)
+        echo "CX204Y: invalid port count '$ports' (expected 24 or 48)" >&2
+        exit 1
+        ;;
+esac
+
 wait_for_device "$i2c/i2c-6"
 modprobe x204y-cpld "ports=$ports"
 wait_for_device "${cpld}_Led/led_sys"
-wait_for_device "$i2c/7-0050/eeprom"
-chmod 0444 "$i2c/7-0050/eeprom"
 
 init_sfp_eeproms || echo "CX204Y: SFP EEPROM initialization failed (mux 1-0076); continuing platform initialization" >&2
 

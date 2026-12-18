@@ -12,7 +12,7 @@ try:
     import glob
     from sonic_platform_base.chassis_base import ChassisBase
     from sonic_platform_base.sfp_base import SfpBase
-    from sonic_platform.board import COPPER_PORTS, CPLD
+    from sonic_platform.board import CPLD, detect_copper_ports
     from sonic_platform.eeprom import Eeprom
     from sonic_platform.fan import Fan
     from sonic_platform.sfp import Sfp
@@ -36,8 +36,9 @@ class Chassis(ChassisBase):
 
     def __init__(self):
         ChassisBase.__init__(self)
+        self._copper_ports     = detect_copper_ports()
         self.__num_of_fans     = 3
-        self.__num_of_sfps     = COPPER_PORTS + 4
+        self.__num_of_sfps     = self._copper_ports + 4
         self.__num_of_thermals = 1
         self.__num_of_psu = 1
 
@@ -62,14 +63,14 @@ class Chassis(ChassisBase):
         for index in range(0, self.__num_of_sfps):
             port_eeprom_path = ''
             port_present_path = ''
-            if index < COPPER_PORTS:
+            if index < self._copper_ports:
                 sfp_type = COPPER_TYPE
             else:
                 sfp_type = SFP_TYPE
-                port_eeprom_path = eeprom_path.format(10 + index - COPPER_PORTS)
+                port_eeprom_path = eeprom_path.format(10 + index - self._copper_ports)
                 port_present_path = sfp_present_path
 
-            sfp = Sfp(index, sfp_type, port_eeprom_path, port_present_path)
+            sfp = Sfp(index, sfp_type, port_eeprom_path, port_present_path, self._copper_ports)
             self._sfp_list.append(sfp)
 
         # Initialize THERMAL
@@ -99,7 +100,7 @@ class Chassis(ChassisBase):
         Returns:
             string: The name of the chassis
         """
-        return f"x204y-{COPPER_PORTS}gt"
+        return f"x204y-{self._copper_ports}gt"
 
     def get_presence(self):
         """
@@ -267,9 +268,9 @@ class Chassis(ChassisBase):
         return self.__num_of_fans
 
     def get_port_or_cage_type(self, index):
-        if index in range(COPPER_PORTS):
+        if index in range(self._copper_ports):
             return SfpBase.SFP_PORT_TYPE_BIT_RJ45
-        elif index in range(COPPER_PORTS, self.__num_of_sfps):
+        elif index in range(self._copper_ports, self.__num_of_sfps):
             return (SfpBase.SFP_PORT_TYPE_BIT_SFP | SfpBase.SFP_PORT_TYPE_BIT_SFP_PLUS |
                     SfpBase.SFP_PORT_TYPE_BIT_SFP28)
         else:

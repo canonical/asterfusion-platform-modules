@@ -25,15 +25,10 @@ endif
 override_dh_auto_build:
 	$(MAKE) $(MAKE_FLAGS) $(KBUILD_CROSS) -C $(KSRC) M=$(CPSS_DIR) $(CPSS_FLAGS) modules
 	$(MAKE) $(MAKE_FLAGS) $(KBUILD_CROSS) -C $(KSRC) M=$(CURDIR)/x204y-cpld modules
-	set -e; for n in 24 48; do \
-		dir=$(BUILD_DIR)/$$n; \
-		rm -rf $$dir; \
-		mkdir -p $$dir; \
-		cp -r cx204y/setup.py cx204y/sonic_platform $$dir/; \
-		sed "s/@PORTS@/$$n/g" cx204y/board.py.in > $$dir/sonic_platform/board.py; \
-		python3 -m build --no-isolation --wheel --outdir $$dir/wheel $$dir; \
-		sed "s/@PORTS@/$$n/g" cx204y/service/platform-init.service.in > $$dir/x204y_$${n}gt-platform-init.service; \
-	done
+	rm -rf $(BUILD_DIR)/wheel-src $(BUILD_DIR)/wheel
+	mkdir -p $(BUILD_DIR)/wheel-src
+	cp -r cx204y/setup.py cx204y/sonic_platform $(BUILD_DIR)/wheel-src/
+	python3 -m build --no-isolation --wheel --outdir $(BUILD_DIR)/wheel $(BUILD_DIR)/wheel-src
 	mkdir -p $(BUILD_DIR)
 	set -e; for dtb in $(DTBS); do \
 		cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp -I dts -I dts/include \

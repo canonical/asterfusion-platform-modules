@@ -1,0 +1,4 @@
+cx204y-init                                     usr/sbin
+cx204y/service/cx204y-platform-init.service     usr/lib/systemd/system
+build/wheel/sonic_platform-1.0-py3-none-any.whl usr/share/sonic/device/arm64-asterfusion_cx204y_48gt_d-r0
+build/wheel/sonic_platform-1.0-py3-none-any.whl usr/share/sonic/device/arm64-asterfusion_cx204y_24gt_c-r0

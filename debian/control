@@ -34,30 +34,17 @@ Replaces: sonic-platform-asterfusion-dtb
 Description: Device trees for Asterfusion AC5X switches
  Installed in /boot for GRUB to load before the kernel boots.
 
-Package: platform-modules-asterfusion-cx204y-48gt
+Package: platform-modules-asterfusion-cx204y
 Architecture: arm64
 Depends: ${misc:Depends},
          kmod,
+         python3,
          asterfusion-ac5x-modules-7.0.0-1002-sonic (= ${binary:Version}),
          asterfusion-ac5x-dtb (= ${binary:Version})
-Conflicts: platform-modules-asterfusion-cx204y-24gt,
-           sonic-platform-asterfusion-x204y-48gt,
+Conflicts: sonic-platform-asterfusion-x204y-48gt,
            sonic-platform-asterfusion-x204y-24gt
-Replaces: sonic-platform-asterfusion-x204y-48gt
-Description: Platform support for the Asterfusion CX204Y-48GT
+Replaces: sonic-platform-asterfusion-x204y-48gt,
+          sonic-platform-asterfusion-x204y-24gt
+Description: Platform support for Asterfusion CX204Y switches
  Hardware initialization service (cx204y-init) and sonic_platform API wheel
- for the Asterfusion CX204Y-48GT-M-S switch.
-
-Package: platform-modules-asterfusion-cx204y-24gt
-Architecture: arm64
-Depends: ${misc:Depends},
-         kmod,
-         asterfusion-ac5x-modules-7.0.0-1002-sonic (= ${binary:Version}),
-         asterfusion-ac5x-dtb (= ${binary:Version})
-Conflicts: platform-modules-asterfusion-cx204y-48gt,
-           sonic-platform-asterfusion-x204y-24gt,
-           sonic-platform-asterfusion-x204y-48gt
-Replaces: sonic-platform-asterfusion-x204y-24gt
-Description: Platform support for the Asterfusion CX204Y-24GT
- Hardware initialization service (cx204y-init) and sonic_platform API wheel
- for the Asterfusion CX204Y-24GT-M-S switch.
+ for the Asterfusion CX204Y-48GT-M-S and CX204Y-24GT-M-S switches.

@@ -1,25 +1,25 @@
 platform-modules-asterfusion-ac5x (2.0.0) resolute; urgency=medium
 
   * Rename source package to platform-modules-asterfusion-ac5x and split into
-    four arm64 binary packages:
+    three arm64 binary packages:
     - asterfusion-ac5x-modules-7.0.0-1002-sonic (mvcpss.ko + x204y-cpld.ko)
     - asterfusion-ac5x-dtb (ac5-98dx35xx-asterfusion-cx204y-48gt.dtb)
-    - platform-modules-asterfusion-cx204y-48gt
-    - platform-modules-asterfusion-cx204y-24gt
+    - platform-modules-asterfusion-cx204y
   * Merge x204y-48gt and x204y-24gt CPLD drivers into unified x204y-cpld.ko
     with ports=24|48 module parameter, unified X204Y_* sysfs groups, and
     standard Linux hwmon ABI (temp1_input/label, fan1..3_input/label via
     hwmon_device_register_with_info).
-  * Import AC5X device tree sources and CX204Y userspace platform support
-    (cx204y-init, systemd service, sonic_platform wheel) from sonic-buildimage.
+  * Import AC5X device tree sources and unify CX204Y-48GT/24GT userspace
+    support (cx204y-init with runtime ONIE EEPROM port detection and
+    /etc/default/cx204y override, cx204y-platform-init.service, and a single
+    sonic_platform wheel) from sonic-buildimage.
   * Resolve Ubuntu NOS vs Ubuntu-SONiC packaging conflicts:
     - Drop custom /usr/local/bin/sensors wrapper to avoid conflicting with
       lm-sensors.
     - Install cx204y-init in /usr/sbin instead of /usr/local/sbin.
     - Guard sonic-cfggen/pip3 installation, MPLS module/sysctl loading, and
       watchdog-control.service masking for non-SONiC hosts.
-    - Add Conflicts/Replaces for 48gt/24gt mutual exclusion and upgrades from
-      legacy package names.
+    - Add Conflicts/Replaces for upgrades from legacy package names.
 
  -- Sheldon Qi <sheldon.qi@canonical.com>  Thu, 17 Dec 2026 07:00:00 +0000
 
